@@ -1,0 +1,28 @@
+# Settings: the language switch, and Delete all tasks after a confirmation.
+url: http://localhost:4200
+name: Settings
+tags:
+  - settings
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: subflows/add-task.yaml
+    env:
+      TITLE: Take out the bins
+- tapOn: "Settings"
+- tapOn: "Español"
+- assertVisible: "Ajustes"
+- tapOn: "English"
+- assertVisible: "Settings"
+
+- tapOn: "Delete all tasks"
+- assertVisible: "This deletes every task on this device.*"
+# The alert's title and button have the same words as the setting: tap the button, beside the
+# alert's Cancel.
+- tapOn:
+    text: "Delete all tasks"
+    rightOf: "Cancel"
+- assertNotVisible: "This deletes every task on this device.*"
+- tapOn: "List"
+- assertVisible: "Nothing on your list"

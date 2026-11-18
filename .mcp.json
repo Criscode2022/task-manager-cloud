@@ -11,6 +11,10 @@
     "task-manager-cloud": {
       "command": "uv",
       "args": ["--directory", "${workspaceFolder}/mcp-server", "run", "server.py"]
+    },
+    "maestro": {
+      "command": "node",
+      "args": ["scripts/maestro-mcp.mjs"]
     }
   }
 }

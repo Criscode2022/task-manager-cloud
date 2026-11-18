@@ -1,0 +1,31 @@
+# The capture field adds a task on Enter, and the expanded composer sets a note, a priority and
+# tags. The header counts what is open.
+url: http://localhost:4200
+name: Create tasks
+tags:
+  - tasks
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: subflows/add-task.yaml
+    env:
+      TITLE: Buy milk
+- assertVisible: "1 open, 0 done"
+- assertNotVisible: "Nothing on your list"
+
+# The composer opens its details once the title has focus.
+- tapOn: "What do you need to do\\?"
+- inputText: "Call the plumber"
+- tapOn: "Add a note"
+- inputText: "Before Friday"
+- tapOn: "High"
+- tapOn: "Tags, separated by commas"
+- inputText: "home, urgent"
+- tapOn:
+    id: "Add task"
+- assertVisible: "Call the plumber"
+- assertVisible: "Before Friday"
+- assertVisible: "#home"
+- assertVisible: "#urgent"
+- assertVisible: "2 open, 0 done"

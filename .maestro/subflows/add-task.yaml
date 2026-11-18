@@ -1,0 +1,9 @@
+# Writes a task in the capture field at the top of the List tab and presses Enter.
+# Params:
+#   TITLE  the task's title (required)
+url: http://localhost:4200
+---
+- tapOn: "What do you need to do\\?"
+- inputText: ${TITLE}
+- pressKey: Enter
+- assertVisible: ${TITLE}

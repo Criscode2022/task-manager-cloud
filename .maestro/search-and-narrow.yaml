@@ -1,0 +1,52 @@
+# Search matches titles and tags, and the priority and tag chips narrow the list.
+url: http://localhost:4200
+name: Search and narrow
+tags:
+  - tasks
+---
+- launchApp:
+    clearState: true
+- tapOn: "What do you need to do\\?"
+- inputText: "Renew the passport"
+- tapOn: "High"
+- tapOn: "Tags, separated by commas"
+- inputText: "papers"
+- tapOn:
+    id: "Add task"
+- runFlow:
+    file: subflows/add-task.yaml
+    env:
+      TITLE: Buy bread
+
+# Narrow by tag, then clear. The composer's tag suggestions and the task row show "#papers" too,
+# so the taps stay inside the chips' group.
+- tapOn:
+    text: "\\s*#papers\\s*"
+    childOf:
+      id: "Narrow by priority or tag"
+- assertVisible: "Renew the passport"
+- assertNotVisible: "Buy bread"
+- tapOn: "\\s*Clear filters\\s*"
+- assertVisible: "Buy bread"
+# The priority chips narrow the same way.
+- tapOn:
+    text: "\\s*High\\s*"
+    childOf:
+      id: "Narrow by priority or tag"
+- assertVisible: "Renew the passport"
+- assertNotVisible: "Buy bread"
+- tapOn: "\\s*Clear filters\\s*"
+
+# Search by a tag's word.
+- tapOn:
+    id: "Search tasks"
+- tapOn: "Search tasks and tags"
+- inputText: "papers"
+- assertVisible: "\\s*1 matches\\s*"
+- assertVisible: "Renew the passport"
+- assertNotVisible: "Buy bread"
+- eraseText: 10
+- inputText: "zzz"
+- assertVisible: "No matching tasks"
+- tapOn: "\\s*Clear search\\s*"
+- assertVisible: "Buy bread"

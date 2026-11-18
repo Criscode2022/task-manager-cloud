@@ -1,0 +1,38 @@
+# Checking a task off moves it to Done, and the Open / Done / All switch shows each group.
+url: http://localhost:4200
+name: Complete and filter tasks
+tags:
+  - tasks
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: subflows/add-task.yaml
+    env:
+      TITLE: Water the plants
+- runFlow:
+    file: subflows/add-task.yaml
+    env:
+      TITLE: Pay the rent
+- assertVisible: "2 open, 0 done"
+- tapOn:
+    id: "Mark “Pay the rent” as done"
+- assertVisible: "1 open, 1 done"
+
+- tapOn: "Open"
+- assertVisible: "Water the plants"
+- assertNotVisible: "Pay the rent"
+- tapOn: "Done"
+- assertVisible: "Pay the rent"
+- assertNotVisible: "Water the plants"
+- tapOn: "All"
+- assertVisible: "Water the plants"
+- assertVisible: "Pay the rent"
+
+# Checking the last one off leaves everything done; unchecking brings it back.
+- tapOn:
+    id: "Mark “Water the plants” as done"
+- assertVisible: "Everything is done"
+- tapOn:
+    id: "Mark “Water the plants” as done"
+- assertVisible: "1 open, 1 done"

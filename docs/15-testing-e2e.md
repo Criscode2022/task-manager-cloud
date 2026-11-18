@@ -73,3 +73,34 @@ Esta suite también pilla regresiones de arranque:
 - En pnpm, `preserveSymlinks: true` en `angular.json` + `PathLocationStrategy` evitan `NG0203` al inyectar `LocationStrategy` (la PWA quedaba en `<ion-app></ion-app>` vacío).
 
 La PWA pinta lista y ajustes **offline**. No se afirma sync/PIN en e2e de CI (eso es el smoke Neon).
+
+## Maestro
+
+Además de Playwright, `.maestro/` tiene 6 flujos de [Maestro](https://maestro.dev) que usan la lista en Chromium como una persona: con el texto que se ve en pantalla en lugar de selectores CSS. Trabajan solo con la lista del dispositivo, así que no necesitan la API ni Neon.
+
+| Flujo | Comprueba |
+|-------|-----------|
+| `smoke.yaml` | La lista vacía y la pestaña Ajustes, con la lista guardada en el dispositivo |
+| `create-task.yaml` | El campo de captura añade con Enter; desplegado, guarda nota, prioridad y etiquetas |
+| `complete-and-filter.yaml` | Marcar una tarea la pasa a Hechas, y Abiertas / Hechas / Todas muestran cada grupo |
+| `edit-and-delete.yaml` | La tarea se edita en su sitio; Borrar la quita con un Deshacer que la devuelve |
+| `search-and-narrow.yaml` | La búsqueda encuentra por título y etiqueta, y los chips de prioridad y etiqueta filtran |
+| `settings.yaml` | El idioma cambia la app, y Borrar todas las tareas pide confirmación |
+
+Las mismas palabras salen en varios sitios (una etiqueta en las sugerencias del campo de captura, en los chips y en la fila; el título de una alerta y su botón), así que esos toques se acotan:
+
+```yaml
+- tapOn:
+    text: "\\s*#papers\\s*"
+    childOf:
+      id: "Narrow by priority or tag"
+```
+
+```bash
+pnpm start               # solo la web, en :4200
+maestro test .maestro/   # los 6 flujos
+```
+
+Los agentes tienen además el servidor MCP de Maestro (`maestro` en `.mcp.json`), que arranca `scripts/maestro-mcp.mjs`: inspecciona la pantalla, corre un flujo y ayuda a escribir los nuevos. El script busca Java y el CLI, porque Maestro no arranca sin `JAVA_HOME`.
+
+Los flujos de Maestro no están en CI, que sigue corriendo Playwright. Comprobado el 18 de noviembre de 2026: los 6 pasan en local.

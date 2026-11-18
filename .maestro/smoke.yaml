@@ -1,0 +1,18 @@
+# The app opens on an empty List, and the Settings tab opens with the list kept on this device.
+# Needs the web app: pnpm start (the API is only for cloud sync, so these flows don't need it)
+# Run: maestro test .maestro/smoke.yaml
+url: http://localhost:4200
+name: Smoke - tabs open
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Task Cloud"
+- assertVisible: "Nothing on your list"
+- assertVisible: "Write your first task in the field above and press Enter."
+- tapOn: "Settings"
+- assertVisible: "\\s*On this device\\s*"
+- assertVisible: "\\s*Upload tasks and get a PIN\\s*"
+- tapOn: "List"
+- assertVisible: "Nothing on your list"

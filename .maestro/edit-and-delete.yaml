@@ -1,0 +1,36 @@
+# A task opens in place to be edited; Delete removes it with an Undo that brings it back.
+url: http://localhost:4200
+name: Edit and delete a task
+tags:
+  - tasks
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: subflows/add-task.yaml
+    env:
+      TITLE: Book the dentist
+- tapOn: "Book the dentist"
+# The task opens in place as a form named "Edit task"; the capture field's own title comes first.
+- assertVisible: "\\s*Save\\s*"
+- tapOn:
+    id: "Task title"
+    index: 1
+- eraseText: 40
+- inputText: "Book the dentist for March"
+- tapOn:
+    text: "Low"
+    childOf:
+      id: "Edit task"
+- tapOn: "\\s*Save\\s*"
+- assertVisible: "Book the dentist for March"
+- assertNotVisible: "\\s*Save\\s*"
+
+- tapOn:
+    id: "Delete task"
+- assertVisible: "\\s*Task deleted\\s*"
+- tapOn: "\\s*Undo\\s*"
+- assertVisible: "Book the dentist for March"
+- tapOn:
+    id: "Delete task"
+- assertVisible: "Nothing on your list"
