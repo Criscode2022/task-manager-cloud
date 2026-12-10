@@ -99,8 +99,9 @@ Las mismas palabras salen en varios sitios (una etiqueta en las sugerencias del 
 ```bash
 pnpm start               # solo la web, en :4200
 maestro test .maestro/   # los 6 flujos
+maestro test --headless --screen-size 1280x1400 .maestro/   # igual que CI, sin ventana
 ```
 
 Los agentes tienen además el servidor MCP de Maestro (`maestro` en `.mcp.json`), que arranca `scripts/maestro-mcp.mjs`: inspecciona la pantalla, corre un flujo y ayuda a escribir los nuevos. El script busca Java y el CLI, porque Maestro no arranca sin `JAVA_HOME`.
 
-Los flujos de Maestro no están en CI, que sigue corriendo Playwright. Comprobado el 18 de noviembre de 2026: los 6 pasan en local.
+CI corre los 6 flujos en el job `maestro` de `ci.yml`, junto a Playwright ([CI](./16-testing-ci.md)). Comprobado el 10 de diciembre de 2026: los 6 pasan en local, con ventana y headless.

@@ -37,6 +37,21 @@ Workflow: `.github/workflows/ci.yml`. Se dispara en `push` y `pull_request` a `m
 
 Chromium se instala en el runner; no se sube al repo. `retries: 2` solo en CI (`playwright.config.ts`).
 
+## Job `maestro`
+
+```yaml
+- name: Install Maestro
+  run: |
+    curl -fsSL https://get.maestro.mobile.dev | bash
+    echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+- name: Start the web app
+  run: pnpm start > dev-server.log 2>&1 &   # y espera a que :4200 responda
+- name: Run the Maestro flows
+  run: maestro test --headless --screen-size 1280x1400 .maestro/
+```
+
+Corre los 6 flujos de `.maestro/` ([e2e](./15-testing-e2e.md)) contra la web en :4200, sin API: la lista vive en el dispositivo. `MAESTRO_VERSION: 2.12.1` fija la versión del CLI, y `actions/setup-java` pone Java 21, sin el que Maestro no arranca. El runner no tiene pantalla, así que Chromium va headless, en una ventana de tamaño fijo. Si un flujo falla, el job sube las capturas y los logs de `~/.maestro/tests` como artefacto `maestro-debug`.
+
 ## Por qué no hay errores de entorno
 
 | Riesgo | Mitigación |

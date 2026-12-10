@@ -12,7 +12,7 @@ Task Cloud tiene **tres capas** de prueba más un job de **GitHub Actions**. Tod
 | Unitario API | Vitest | PIN, JWT, guards, ownership (21 tests en 6 ficheros) | `pnpm test:api` |
 | Integración API | Vitest + Supertest + `@nestjs/testing` | HTTP real contra Nest, Neon mockeado (9 tests) | `pnpm test:integration` |
 | E2E | Playwright (Chromium) | PWA: título, crear tarea, filtro de estado, pestaña Ajustes (4 tests) | `pnpm test:e2e` |
-| E2E en navegador | Maestro (Chromium, fuera de CI) | Crear, completar, filtrar, editar, borrar y buscar tareas; Ajustes (6 flujos) | `maestro test .maestro/` |
+| E2E en navegador | Maestro (Chromium headless en CI) | Crear, completar, filtrar, editar, borrar y buscar tareas; Ajustes (6 flujos) | `maestro test .maestro/` |
 | Smoke Neon (opcional) | `apps/api/scripts/test-api.mjs` | API viva + `DATABASE_URL` | `pnpm --filter @task-cloud/api test:api` |
 
 Además, `pnpm test:scripts` corre 28 tests de `node:test` sobre los scripts de `scripts/`. Comprobado el 20 de octubre de 2026: unitarios, integración y scripts pasan en local, y el e2e pasa en CI.
@@ -21,6 +21,7 @@ CI (`.github/workflows/ci.yml`):
 
 1. Job **quality** — lint, unit web, unit API, integración API, `build:api`.
 2. Job **e2e** — instala Chromium y lanza Playwright (el `webServer` arranca Angular con `CI=true`).
+3. Job **maestro** — instala Java y Maestro, arranca `pnpm start` en :4200 y corre los 6 flujos de Maestro en Chromium headless.
 
 No hace falta un Postgres en Actions: la integración sustituye `DatabaseService` por un fake. El e2e no depende de que `/api` responda para pintar el header.
 
