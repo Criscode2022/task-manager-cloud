@@ -11,6 +11,10 @@ The whole Turborepo deploys as **one Vercel project**:
 
 Everything is wired in the root `vercel.json`.
 
+The same file sends `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`,
+`X-Content-Type-Options: nosniff`, and `Referrer-Policy: strict-origin-when-cross-origin` on every path
+(the `headers` block), so no other site can frame the app.
+
 ## 1. Import the repo
 
 1. Open [vercel.com/new](https://vercel.com/new) and import this Git repository.
