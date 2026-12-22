@@ -11,6 +11,9 @@ on:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash # stops at a failed test even when its output is piped
 
     steps:
       - name: Checkout repository
@@ -27,24 +30,40 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Folder for the test output
+        run: mkdir -p "$RUNNER_TEMP/ci-reports"
 
       - name: Lint web
         run: pnpm lint:ci
 
       - name: Run web unit tests
-        run: pnpm test:ci
+        run: pnpm test:ci 2>&1 | tee "$RUNNER_TEMP/ci-reports/web.karma.txt"
 
       - name: Run API unit tests
-        run: pnpm test:api
+        run: pnpm test:api 2>&1 | tee "$RUNNER_TEMP/ci-reports/api.vitest.txt"
 
       - name: Run API integration tests
-        run: pnpm test:integration
+        run: pnpm test:integration 2>&1 | tee "$RUNNER_TEMP/ci-reports/integration.vitest.txt"
 
       - name: Build Nest API
         run: pnpm build:api
 
+      # Read by the results job below
+      - name: Keep the test output
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-reports-quality
+          path: ${{ runner.temp }}/ci-reports
+          if-no-files-found: ignore
+          retention-days: 7
+
   e2e:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash # stops at a failed test even when its output is piped
 
     steps:
       - name: Checkout repository
@@ -62,19 +81,35 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Folder for the test output
+        run: mkdir -p "$RUNNER_TEMP/ci-reports"
+
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Run end-to-end tests
-        run: pnpm test:e2e
+        run: pnpm test:e2e 2>&1 | tee "$RUNNER_TEMP/ci-reports/e2e.playwright.txt"
         env:
           CI: true
           API_BASE_URL: /api
+
+      # Read by the results job below
+      - name: Keep the test output
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-reports-e2e
+          path: ${{ runner.temp }}/ci-reports
+          if-no-files-found: ignore
+          retention-days: 7
 
   maestro:
     name: Maestro browser flows
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash # stops at a failed test even when its output is piped
     permissions:
       contents: read
     env:
@@ -97,6 +132,9 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Folder for the test output
+        run: mkdir -p "$RUNNER_TEMP/ci-reports"
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -121,7 +159,17 @@ jobs:
 
       # CI has no screen, so Chromium runs headless, at the window size the flows are checked at.
       - name: Run the Maestro flows
-        run: maestro test --headless --screen-size 1280x1400 .maestro/
+        run: maestro test --headless --screen-size 1280x1400 .maestro/ 2>&1 | tee "$RUNNER_TEMP/ci-reports/flows.maestro.txt"
+
+      # Read by the results job below
+      - name: Keep the test output
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-reports-maestro
+          path: ${{ runner.temp }}/ci-reports
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload Maestro screenshots and logs
         if: failure()
@@ -132,3 +180,45 @@ jobs:
             ~/.maestro/tests
             dev-server.log
           retention-days: 7
+
+  # What each suite did in this run, for https://cristiancode.dev. It goes to a fixed release because
+  # that is a public address that needs no token, and a commit or a branch would start a deploy.
+  results:
+    name: Publish the results
+    needs: [quality, e2e, maestro]
+    # Also after a failed job: failures are published like passes.
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: ci-results
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Get the test output
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ci-reports-*
+          path: ci-reports
+          merge-multiple: true
+
+      - name: Write results.json
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/ci-results.mjs ci-reports web.karma api.vitest integration.vitest e2e.playwright flows.maestro
+
+      - name: Publish results.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          newest=$(gh release download ci-results -p results.json -O - 2>/dev/null | jq -r .runNumber || true)
+          if [ "${newest:-0}" -gt "$GITHUB_RUN_NUMBER" ]; then
+            echo "Run $newest is newer than this one, so its results stay."
+            exit 0
+          fi
+          gh release view ci-results > /dev/null 2>&1 || gh release create ci-results --prerelease \
+            --title "CI results" --notes "Written by CI on every push to main: the results of its latest run."
+          gh release upload ci-results results.json --clobber
