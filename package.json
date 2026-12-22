@@ -1,6 +1,7 @@
 {
   "name": "task-cloud",
   "version": "0.0.1",
+  "license": "MIT",
   "private": true,
   "description": "Task Cloud monorepo — Ionic/Angular PWA + NestJS API",
   "packageManager": "pnpm@11.21.0",

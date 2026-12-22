@@ -148,3 +148,12 @@ Contributions are welcome. Please open an issue or submit a pull request with cl
 ## Contact
 
 For questions or suggestions: [cristiancode2023@gmail.com](mailto:cristiancode2023@gmail.com)
+
+## License
+
+The code is under the [MIT License](LICENSE). These parts have their own terms:
+
+- **The Bricolage Grotesque font** in `apps/web/src/assets/fonts/` is under the [SIL Open Font License 1.1](apps/web/src/assets/fonts/OFL.txt).
+- **`shapes.svg`** in `apps/web/src/assets/` comes from the Ionic starter app, under [its own MIT License](apps/web/src/assets/shapes.LICENSE.txt).
+- **The agent skills** in `.agents/skills/` that come from other projects keep their licenses, MIT or Apache 2.0. [SKILLS.lock.md](SKILLS.lock.md) lists each one.
+- **Three images left from the first version**, which the app no longer uses, are not covered: `background-image.svg` in `apps/web/src/assets/`, and `icon.png` and `splash.png` in `apps/web/resources/`. Their origin was not recorded.
